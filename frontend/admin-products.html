@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Products — Cartly Admin</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<header id="site-header" class="site-header"></header>
+
+<div class="dash-shell">
+  <aside class="dash-sidebar" id="dash-sidebar"></aside>
+
+  <main class="dash-main">
+    <div class="dash-head">
+      <h1>Products</h1>
+      <button class="btn btn-accent" id="add-product-btn">Add Product</button>
+    </div>
+
+    <div id="products-content">
+      <div class="loading-block"><div class="spinner"></div></div>
+    </div>
+
+    <div class="pagination" id="pagination"></div>
+  </main>
+</div>
+
+<!-- Product Form Modal -->
+<div class="modal-overlay" id="product-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modal-title">Add Product</h3>
+      <button class="modal-close" id="modal-close-btn">✕</button>
+    </div>
+
+    <form id="product-form">
+      <input type="hidden" id="product-id">
+
+      <div class="img-preview-box" id="img-preview-box">
+        <img id="img-preview" src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500" alt="Product preview">
+      </div>
+      <div class="field">
+        <label for="image-file">Upload product image</label>
+        <input type="file" id="image-file" accept="image/*">
+      </div>
+      <div class="field">
+        <label for="imageUrl">Or paste an image URL</label>
+        <input type="text" id="imageUrl" placeholder="https://...">
+      </div>
+
+      <div class="field">
+        <label for="name">Product name</label>
+        <input type="text" id="name" required>
+      </div>
+
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" rows="3"></textarea>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="field">
+          <label for="price">Price (₹)</label>
+          <input type="number" id="price" min="0" step="0.01" required>
+        </div>
+        <div class="field">
+          <label for="stockQuantity">Stock quantity</label>
+          <input type="number" id="stockQuantity" min="0" required>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="field">
+          <label for="brand">Brand</label>
+          <input type="text" id="brand">
+        </div>
+        <div class="field">
+          <label for="categoryId">Category</label>
+          <select id="categoryId"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="filter-option" style="padding:0;">
+          <input type="checkbox" id="active" checked> Active (visible in store)
+        </label>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Cancel</button>
+        <button type="submit" class="btn btn-accent" id="save-product-btn">Save Product</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/admin-sidebar.js"></script>
+<script>
+if (!requireAdmin()) { /* redirected */ }
+renderHeader('admin');
+renderAdminSidebar('products');
+document.getElementById('add-product-btn').innerHTML = `${Icons.plus} Add Product`;
+
+let categories = [];
+let currentPage = 0;
+
+async function loadCategories() {
+  const res = await Api.getCategories();
+  categories = res.data;
+  const select = document.getElementById('categoryId');
+  select.innerHTML = `<option value="">No category</option>` +
+    categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+}
+
+async function loadProducts(page = 0) {
+  currentPage = page;
+  const container = document.getElementById('products-content');
+  try {
+    const res = await Api.getAdminProducts({ page, size: 10 });
+    renderProductsTable(res.data);
+  } catch (e) {
+    container.innerHTML = `<div class="empty-state"><h3>Could not load products</h3><p>${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+function renderProductsTable(data) {
+  const container = document.getElementById('products-content');
+
+  if (data.content.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div>${Icons.box}</div><h3>No products yet</h3><p>Click "Add Product" to create your first listing.</p></div>`;
+    document.getElementById('pagination').innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${data.content.map(p => `
+            <tr>
+              <td><img class="table-thumb" src="${escapeHtml(p.imageUrl || placeholderImage(p.id))}" alt="${escapeHtml(p.name)}"></td>
+              <td style="font-weight:600;max-width:220px;">${escapeHtml(p.name)}</td>
+              <td class="text-soft">${escapeHtml(p.categoryName || '—')}</td>
+              <td style="font-weight:600;">₹${formatPrice(p.price)}</td>
+              <td>${p.stockQuantity <= 10 ? `<span style="color:var(--danger);font-weight:600;">${p.stockQuantity}</span>` : p.stockQuantity}</td>
+              <td><span class="badge ${p.active ? 'badge-delivered' : 'badge-cancelled'}">${p.active ? 'Active' : 'Inactive'}</span></td>
+              <td>
+                <div class="table-actions">
+                  <button class="icon-action" data-edit-id="${p.id}" aria-label="Edit">${Icons.edit}</button>
+                  <button class="icon-action danger" data-delete-id="${p.id}" aria-label="Deactivate">${Icons.trash}</button>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  renderPagination(data);
+
+  document.querySelectorAll('[data-edit-id]').forEach(btn => {
+    btn.addEventListener('click', () => openEditModal(parseInt(btn.dataset.editId, 10), data.content));
+  });
+  document.querySelectorAll('[data-delete-id]').forEach(btn => {
+    btn.addEventListener('click', () => deactivateProduct(parseInt(btn.dataset.deleteId, 10)));
+  });
+}
+
+function renderPagination(data) {
+  const container = document.getElementById('pagination');
+  if (data.totalPages <= 1) { container.innerHTML = ''; return; }
+
+  let html = `<button class="page-btn" id="prev-page" ${data.first ? 'disabled' : ''}>‹</button>`;
+  for (let i = 0; i < data.totalPages; i++) {
+    html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" data-page="${i}">${i + 1}</button>`;
+  }
+  html += `<button class="page-btn" id="next-page" ${data.last ? 'disabled' : ''}>›</button>`;
+  container.innerHTML = html;
+
+  container.querySelectorAll('[data-page]').forEach(btn => {
+    btn.addEventListener('click', () => loadProducts(parseInt(btn.dataset.page, 10)));
+  });
+  const prevBtn = document.getElementById('prev-page');
+  const nextBtn = document.getElementById('next-page');
+  if (prevBtn) prevBtn.addEventListener('click', () => loadProducts(currentPage - 1));
+  if (nextBtn) nextBtn.addEventListener('click', () => loadProducts(currentPage + 1));
+}
+
+// ---------- Modal handling ----------
+const modal = document.getElementById('product-modal');
+const form = document.getElementById('product-form');
+
+function openAddModal() {
+  document.getElementById('modal-title').textContent = 'Add Product';
+  form.reset();
+  document.getElementById('product-id').value = '';
+  document.getElementById('img-preview').src = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500';
+  document.getElementById('active').checked = true;
+  modal.classList.add('open');
+}
+
+function openEditModal(id, products) {
+  const p = products.find(item => item.id === id);
+  if (!p) return;
+  document.getElementById('modal-title').textContent = 'Edit Product';
+  document.getElementById('product-id').value = p.id;
+  document.getElementById('name').value = p.name;
+  document.getElementById('description').value = p.description || '';
+  document.getElementById('price').value = p.price;
+  document.getElementById('stockQuantity').value = p.stockQuantity;
+  document.getElementById('brand').value = p.brand || '';
+  document.getElementById('imageUrl').value = p.imageUrl || '';
+  document.getElementById('categoryId').value = p.categoryId || '';
+  document.getElementById('active').checked = p.active;
+  document.getElementById('img-preview').src = p.imageUrl || placeholderImage(p.id);
+  modal.classList.add('open');
+}
+
+document.getElementById('add-product-btn').addEventListener('click', openAddModal);
+document.getElementById('cancel-btn').addEventListener('click', () => modal.classList.remove('open'));
+document.getElementById('modal-close-btn').addEventListener('click', () => modal.classList.remove('open'));
+modal.addEventListener('click', (e) => { if (e.target.id === 'product-modal') modal.classList.remove('open'); });
+
+document.getElementById('imageUrl').addEventListener('input', (e) => {
+  if (e.target.value) document.getElementById('img-preview').src = e.target.value;
+});
+
+document.getElementById('image-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  // show local preview immediately
+  const reader = new FileReader();
+  reader.onload = (ev) => { document.getElementById('img-preview').src = ev.target.result; };
+  reader.readAsDataURL(file);
+
+  try {
+    const res = await Api.uploadProductImage(file);
+    const fullUrl = `http://localhost:8080${res.data.imageUrl}`;
+    document.getElementById('imageUrl').value = fullUrl;
+    showToast('Image uploaded', 'success');
+  } catch (err) {
+    showToast('Image upload failed: ' + err.message, 'error');
+  }
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('save-product-btn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+
+  const id = document.getElementById('product-id').value;
+  const payload = {
+    name: document.getElementById('name').value.trim(),
+    description: document.getElementById('description').value.trim(),
+    price: parseFloat(document.getElementById('price').value),
+    stockQuantity: parseInt(document.getElementById('stockQuantity').value, 10),
+    brand: document.getElementById('brand').value.trim(),
+    imageUrl: document.getElementById('imageUrl').value.trim(),
+    categoryId: document.getElementById('categoryId').value ? parseInt(document.getElementById('categoryId').value, 10) : null,
+    active: document.getElementById('active').checked
+  };
+
+  try {
+    if (id) {
+      await Api.updateProduct(id, payload);
+      showToast('Product updated', 'success');
+    } else {
+      await Api.createProduct(payload);
+      showToast('Product created', 'success');
+    }
+    modal.classList.remove('open');
+    loadProducts(currentPage);
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Product';
+  }
+});
+
+async function deactivateProduct(id) {
+  if (!confirm('Deactivate this product? It will be hidden from the store but kept in past order records.')) return;
+  try {
+    await Api.deleteProduct(id);
+    showToast('Product deactivated', 'success');
+    loadProducts(currentPage);
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+loadCategories();
+loadProducts();
+</script>
+</body>
+</html>

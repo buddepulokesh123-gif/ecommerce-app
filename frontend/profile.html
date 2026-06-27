@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profile Settings — Cartly</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<header id="site-header" class="site-header"></header>
+
+<main class="section" style="padding-top:32px;">
+  <div class="container" style="max-width:640px;">
+    <div class="breadcrumb">
+      <a href="index.html">Home</a>
+      <span class="sep">/</span>
+      <span>Profile Settings</span>
+    </div>
+
+    <h1 style="font-size:30px;margin-bottom:8px;">Profile Settings</h1>
+    <p class="text-soft" style="margin-bottom:28px;">Update your personal details and default shipping address.</p>
+
+    <div id="profile-content">
+      <div class="loading-block"><div class="spinner"></div></div>
+    </div>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+if (!requireAuth()) { /* redirected */ }
+renderHeader();
+renderFooter();
+
+async function loadProfile() {
+  try {
+    const res = await Api.getCurrentUser();
+    renderProfile(res.data);
+  } catch (e) {
+    document.getElementById('profile-content').innerHTML = `<div class="empty-state"><h3>Could not load profile</h3><p>${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+function renderProfile(user) {
+  document.getElementById('profile-content').innerHTML = `
+    <div style="border:1px solid var(--border-soft);border-radius:var(--r-md);padding:28px;">
+      <div class="flex items-center gap-16" style="margin-bottom:28px;">
+        <span class="user-avatar" style="width:56px;height:56px;font-size:20px;">${getInitials(user.fullName)}</span>
+        <div>
+          <div style="font-weight:700;font-size:17px;">${escapeHtml(user.fullName)}</div>
+          <div class="text-soft" style="font-size:13.5px;">${escapeHtml(user.email)}</div>
+          <span class="badge ${user.role === 'ADMIN' ? 'badge-admin' : 'badge-user'}" style="margin-top:6px;">${user.role}</span>
+        </div>
+      </div>
+
+      <form id="profile-form">
+        <div class="field">
+          <label for="fullName">Full name</label>
+          <input type="text" id="fullName" value="${escapeHtml(user.fullName)}" required>
+        </div>
+        <div class="field">
+          <label for="email">Email address</label>
+          <input type="email" value="${escapeHtml(user.email)}" disabled style="background:var(--cream);color:var(--ink-soft);">
+        </div>
+        <div class="field">
+          <label for="phone">Phone number</label>
+          <input type="tel" id="phone" value="${escapeHtml(user.phone || '')}" placeholder="98765 43210">
+        </div>
+        <div class="field">
+          <label for="address">Default shipping address</label>
+          <textarea id="address" rows="3" placeholder="House no, street, city, state, PIN code">${escapeHtml(user.address || '')}</textarea>
+        </div>
+        <button type="submit" class="btn btn-accent" id="save-profile-btn">Save Changes</button>
+      </form>
+    </div>
+  `;
+
+  document.getElementById('profile-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('save-profile-btn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    try {
+      const updated = await Api.updateProfile({
+        fullName: document.getElementById('fullName').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        address: document.getElementById('address').value.trim()
+      });
+      const storedUser = Storage.getUser();
+      storedUser.fullName = updated.data.fullName;
+      Storage.setUser(storedUser);
+      showToast('Profile updated successfully', 'success');
+      renderHeader();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Save Changes';
+    }
+  });
+}
+
+loadProfile();
+</script>
+</body>
+</html>

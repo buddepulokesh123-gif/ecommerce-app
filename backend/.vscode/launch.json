@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Run EcommerceApplication",
+      "request": "launch",
+      "mainClass": "com.store.ecommerce.EcommerceApplication",
+      "projectName": "ecommerce"
+    }
+  ]
+}

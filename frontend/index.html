@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartly — Everyday shopping, done simply</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<header id="site-header" class="site-header"></header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">New arrivals every week</p>
+        <h1>Shopping that feels <em>like a favorite store</em>, not a checkout form.</h1>
+        <p class="lead">Cartly brings together electronics, fashion, home goods and more — with real-time stock, a fast checkout, and order tracking you can actually trust.</p>
+        <div class="hero-ctas">
+          <a href="shop.html" class="btn btn-accent">Browse the Shop</a>
+          <a href="shop.html?categoryId=1" class="btn btn-outline">Shop Electronics</a>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <div class="hero-stat-num" id="stat-products">—</div>
+            <div class="hero-stat-label">Products listed</div>
+          </div>
+          <div>
+            <div class="hero-stat-num" id="stat-categories">—</div>
+            <div class="hero-stat-label">Categories</div>
+          </div>
+          <div>
+            <div class="hero-stat-num">4.7★</div>
+            <div class="hero-stat-label">Avg. customer rating</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hang-tag">Free shipping</div>
+        <img class="tall" src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600" alt="Shopping bags and lifestyle products">
+        <img class="short" src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600" alt="Running shoes product shot">
+        <img class="short" src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600" alt="Wireless headphones product shot">
+      </div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section class="section section-tight">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Shop by category</p>
+          <h2>Find what you need, faster</h2>
+        </div>
+      </div>
+      <div class="category-rail" id="category-rail">
+        <div class="cat-pill skel" style="width:100px;height:42px;"></div>
+        <div class="cat-pill skel" style="width:120px;height:42px;"></div>
+        <div class="cat-pill skel" style="width:90px;height:42px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURED PRODUCTS -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Handpicked for you</p>
+          <h2>Featured products</h2>
+        </div>
+        <a href="shop.html" class="btn btn-outline btn-sm">View all products</a>
+      </div>
+      <div class="product-grid" id="featured-grid">
+        <!-- skeleton cards while loading -->
+        <div class="product-card"><div class="product-thumb skel"></div><div class="product-body"><div class="skel" style="height:14px;width:60%"></div><div class="skel" style="height:18px;width:80%"></div></div></div>
+        <div class="product-card"><div class="product-thumb skel"></div><div class="product-body"><div class="skel" style="height:14px;width:60%"></div><div class="skel" style="height:18px;width:80%"></div></div></div>
+        <div class="product-card"><div class="product-thumb skel"></div><div class="product-body"><div class="skel" style="height:14px;width:60%"></div><div class="skel" style="height:18px;width:80%"></div></div></div>
+        <div class="product-card"><div class="product-thumb skel"></div><div class="product-body"><div class="skel" style="height:14px;width:60%"></div><div class="skel" style="height:18px;width:80%"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VALUE PROPS -->
+  <section class="section section-tight" style="background:var(--cream)">
+    <div class="container" style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px;">
+      <div class="flex gap-12">
+        <div id="vp-icon-1" style="width:42px;height:42px;border-radius:10px;background:var(--accent-tint);color:var(--accent-deep);display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:10px;"></div>
+        <div>
+          <h4 style="font-family:var(--font-body);font-size:15px;margin-bottom:4px;">Live stock tracking</h4>
+          <p class="text-soft" style="font-size:13.5px;">Stock updates the moment an order is placed — no overselling.</p>
+        </div>
+      </div>
+      <div class="flex gap-12">
+        <div id="vp-icon-2" style="width:42px;height:42px;border-radius:10px;background:var(--success-tint);color:var(--success);display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:10px;"></div>
+        <div>
+          <h4 style="font-family:var(--font-body);font-size:15px;margin-bottom:4px;">Order tracking</h4>
+          <p class="text-soft" style="font-size:13.5px;">Follow every order from pending to delivered, in your account.</p>
+        </div>
+      </div>
+      <div class="flex gap-12">
+        <div id="vp-icon-3" style="width:42px;height:42px;border-radius:10px;background:#DBEAFE;color:#1D4ED8;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:10px;"></div>
+        <div>
+          <h4 style="font-family:var(--font-body);font-size:15px;margin-bottom:4px;">Secure accounts</h4>
+          <p class="text-soft" style="font-size:13.5px;">Token-based authentication keeps your account and orders private.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+renderHeader('home');
+renderFooter();
+
+async function loadCategories() {
+  const rail = document.getElementById('category-rail');
+  try {
+    const res = await Api.getCategories();
+    const categories = res.data;
+    document.getElementById('stat-categories').textContent = categories.length;
+
+    rail.innerHTML = `<a href="shop.html" class="cat-pill active">All Products</a>` +
+      categories.map(c => `<a href="shop.html?categoryId=${c.id}" class="cat-pill">${escapeHtml(c.name)}</a>`).join('');
+  } catch (e) {
+    rail.innerHTML = `<p class="text-soft">Could not load categories. Is the backend running?</p>`;
+  }
+}
+
+async function loadFeatured() {
+  const grid = document.getElementById('featured-grid');
+  try {
+    const res = await Api.getProducts({ page: 0, size: 8, sortBy: 'createdAt', sortDir: 'desc' });
+    const products = res.data.content;
+    document.getElementById('stat-products').textContent = res.data.totalElements + '+';
+
+    if (products.length === 0) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+        <div>${Icons.emptyBox}</div>
+        <h3>No products yet</h3>
+        <p>Once the admin adds products, they'll show up here.</p>
+      </div>`;
+      return;
+    }
+
+    grid.innerHTML = products.map(renderProductCard).join('');
+    attachQuickAddHandlers();
+  } catch (e) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <h3>Could not load products</h3>
+      <p>${escapeHtml(e.message)}</p>
+    </div>`;
+  }
+}
+
+function renderProductCard(p) {
+  const stockFlag = p.stockQuantity === 0
+    ? `<span class="stock-flag">Out of stock</span>`
+    : (p.stockQuantity <= 10 ? `<span class="stock-flag low">Only ${p.stockQuantity} left</span>` : '');
+
+  return `
+    <a href="product-detail.html?id=${p.id}" class="product-card">
+      <div class="product-thumb">
+        <img src="${escapeHtml(p.imageUrl || placeholderImage(p.id))}" alt="${escapeHtml(p.name)}" loading="lazy">
+        ${stockFlag}
+        <button class="quick-add" data-product-id="${p.id}" data-stock="${p.stockQuantity}" aria-label="Add to cart" onclick="event.preventDefault()">
+          ${Icons.plus}
+        </button>
+      </div>
+      <div class="product-body">
+        <span class="product-cat">${escapeHtml(p.categoryName || 'General')}</span>
+        <span class="product-name">${escapeHtml(p.name)}</span>
+        <div class="product-foot">
+          <span class="price-tag">${formatPrice(p.price)}</span>
+        </div>
+      </div>
+    </a>
+  `;
+}
+
+function attachQuickAddHandlers() {
+  document.querySelectorAll('.quick-add').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!Storage.isLoggedIn()) {
+        showToast('Please log in to add items to your cart');
+        setTimeout(() => window.location.href = 'login.html', 800);
+        return;
+      }
+      const productId = btn.dataset.productId;
+      const stock = parseInt(btn.dataset.stock, 10);
+      if (stock === 0) {
+        showToast('This product is out of stock', 'error');
+        return;
+      }
+      try {
+        await Api.addToCart(parseInt(productId, 10), 1);
+        showToast('Added to cart', 'success');
+        refreshCartBadge();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+}
+
+loadCategories();
+loadFeatured();
+document.getElementById('vp-icon-1').innerHTML = Icons.box;
+document.getElementById('vp-icon-2').innerHTML = Icons.package;
+document.getElementById('vp-icon-3').innerHTML = Icons.user;
+</script>
+</body>
+</html>

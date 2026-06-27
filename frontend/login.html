@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log In — Cartly</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<header id="site-header" class="site-header"></header>
+
+<main class="auth-wrap">
+  <div class="auth-visual">
+    <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=900" alt="Person unboxing a delivered package">
+    <div class="auth-visual-content">
+      <h2>Pick up right where you left off.</h2>
+      <p>Log in to see your cart, track your recent orders, and check out faster.</p>
+    </div>
+  </div>
+
+  <div class="auth-form-side">
+    <div class="auth-card">
+      <a href="index.html" class="logo">Cart<span>ly</span></a>
+      <h1>Welcome back</h1>
+      <p class="sub">Log in to continue to your account.</p>
+
+      <div class="demo-creds">
+        <b>Demo admin:</b> admin@store.com / admin123<br>
+        Or create your own account as a shopper via Sign Up.
+      </div>
+
+      <div id="error-banner" class="form-error-banner"></div>
+
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="email">Email address</label>
+          <input type="email" id="email" required autocomplete="email" placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" required autocomplete="current-password" placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-accent btn-block" id="login-submit">Log In</button>
+      </form>
+
+      <p class="auth-switch">Don't have an account? <a href="register.html">Sign up free</a></p>
+    </div>
+  </div>
+</main>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+renderHeader();
+redirectIfLoggedIn();
+
+const form = document.getElementById('login-form');
+const errorBanner = document.getElementById('error-banner');
+const submitBtn = document.getElementById('login-submit');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errorBanner.classList.remove('show');
+
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Logging in...';
+
+  try {
+    const res = await Api.login({ email, password });
+    Storage.setToken(res.data.token);
+    Storage.setUser({
+      id: res.data.userId,
+      fullName: res.data.fullName,
+      email: res.data.email,
+      role: res.data.role
+    });
+    showToast(`Welcome back, ${res.data.fullName.split(' ')[0]}!`, 'success');
+    setTimeout(() => {
+      window.location.href = res.data.role === 'ADMIN' ? 'admin-dashboard.html' : 'index.html';
+    }, 500);
+  } catch (err) {
+    errorBanner.textContent = err.message || 'Login failed. Please check your credentials.';
+    errorBanner.classList.add('show');
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Log In';
+  }
+});
+</script>
+</body>
+</html>

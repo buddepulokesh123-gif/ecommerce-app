@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Orders — Cartly</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<header id="site-header" class="site-header"></header>
+
+<main class="section" style="padding-top:32px;">
+  <div class="container" style="max-width:880px;">
+    <div class="breadcrumb">
+      <a href="index.html">Home</a>
+      <span class="sep">/</span>
+      <span>My Orders</span>
+    </div>
+
+    <h1 style="font-size:30px;margin-bottom:28px;">My Orders</h1>
+
+    <div id="orders-content">
+      <div class="loading-block"><div class="spinner"></div></div>
+    </div>
+  </div>
+</main>
+
+<!-- Order Detail Modal -->
+<div class="modal-overlay" id="order-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modal-order-title">Order Details</h3>
+      <button class="modal-close" id="modal-close-btn">✕</button>
+    </div>
+    <div id="modal-order-body"></div>
+  </div>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+if (!requireAuth()) { /* redirected */ }
+renderHeader('orders');
+renderFooter();
+
+const STATUS_STEPS = ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED'];
+let allOrders = [];
+
+async function loadOrders() {
+  try {
+    const res = await Api.getMyOrders();
+    allOrders = res.data;
+    renderOrders();
+  } catch (e) {
+    document.getElementById('orders-content').innerHTML = `<div class="empty-state"><h3>Could not load orders</h3><p>${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+function renderOrders() {
+  const container = document.getElementById('orders-content');
+
+  if (allOrders.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div>${Icons.package}</div>
+        <h3>No orders yet</h3>
+        <p>When you place an order, it'll show up here so you can track it.</p>
+        <a href="shop.html" class="btn btn-accent">Start Shopping</a>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = allOrders.map(order => {
+    const previewImgs = order.items.slice(0, 4).map(item =>
+      `<img src="${escapeHtml(item.imageUrl || placeholderImage(item.productId))}" alt="${escapeHtml(item.productName)}">`
+    ).join('');
+
+    const canCancel = order.status === 'PENDING' || order.status === 'CONFIRMED';
+
+    return `
+      <div class="order-card">
+        <div class="order-card-head">
+          <div>
+            <div class="oid">Order #${order.id}</div>
+            <div class="odate">Placed on ${formatDate(order.createdAt)}</div>
+          </div>
+          <span class="badge ${statusBadgeClass(order.status)}">${order.status}</span>
+        </div>
+        <div class="order-items-preview">${previewImgs}</div>
+        <div class="order-card-foot">
+          <span class="order-total">${formatPrice(order.totalAmount)}</span>
+          <div class="flex gap-8">
+            ${canCancel ? `<button class="btn btn-danger-outline btn-sm" data-cancel-id="${order.id}">Cancel Order</button>` : ''}
+            <button class="btn btn-outline btn-sm" data-view-id="${order.id}">Track Order</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.querySelectorAll('[data-view-id]').forEach(btn => {
+    btn.addEventListener('click', () => openOrderModal(parseInt(btn.dataset.viewId, 10)));
+  });
+  document.querySelectorAll('[data-cancel-id]').forEach(btn => {
+    btn.addEventListener('click', () => cancelOrder(parseInt(btn.dataset.cancelId, 10)));
+  });
+}
+
+function renderTrackBar(status) {
+  if (status === 'CANCELLED') {
+    return `<div class="badge badge-cancelled" style="font-size:13px;padding:8px 16px;">This order has been cancelled</div>`;
+  }
+  const currentIndex = STATUS_STEPS.indexOf(status);
+  return `
+    <div class="track-bar">
+      ${STATUS_STEPS.map((step, i) => {
+        let cls = '';
+        if (i < currentIndex) cls = 'done';
+        else if (i === currentIndex) cls = 'current';
+        return `
+          <div class="track-step ${cls}">
+            <div class="track-line"></div>
+            <div class="track-dot">${i < currentIndex ? '✓' : ''}</div>
+            <div class="track-label">${step.charAt(0) + step.slice(1).toLowerCase()}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+async function openOrderModal(orderId) {
+  const modal = document.getElementById('order-modal');
+  const body = document.getElementById('modal-order-body');
+  document.getElementById('modal-order-title').textContent = `Order #${orderId}`;
+  body.innerHTML = `<div class="loading-block"><div class="spinner"></div></div>`;
+  modal.classList.add('open');
+
+  try {
+    const res = await Api.getOrderById(orderId);
+    const order = res.data;
+
+    const itemsHtml = order.items.map(item => `
+      <div class="mini-cart-item">
+        <img src="${escapeHtml(item.imageUrl || placeholderImage(item.productId))}" alt="${escapeHtml(item.productName)}">
+        <div>
+          <div class="mn">${escapeHtml(item.productName)}</div>
+          <div class="mq">Qty: ${item.quantity} × ₹${formatPrice(item.priceAtPurchase)}</div>
+        </div>
+        <span class="mp">${formatPrice(item.subtotal)}</span>
+      </div>
+    `).join('');
+
+    body.innerHTML = `
+      ${renderTrackBar(order.status)}
+      <div style="margin:20px 0;">
+        <div class="pdp-meta-item" style="margin-bottom:14px;">
+          <div class="label">Shipping Address</div>
+          <div class="val" style="font-weight:500;">${escapeHtml(order.shippingAddress)}</div>
+        </div>
+        <div class="pdp-meta-item">
+          <div class="label">Payment Method</div>
+          <div class="val" style="font-weight:500;">${escapeHtml(order.paymentMethod)}</div>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--border-soft);padding-top:14px;">
+        ${itemsHtml}
+      </div>
+      <div class="summary-row total" style="margin-top:10px;">
+        <span>Total Paid</span>
+        <span class="amt">${formatPrice(order.totalAmount)}</span>
+      </div>
+    `;
+  } catch (e) {
+    body.innerHTML = `<p class="text-soft">Could not load order details: ${escapeHtml(e.message)}</p>`;
+  }
+}
+
+document.getElementById('modal-close-btn').addEventListener('click', () => {
+  document.getElementById('order-modal').classList.remove('open');
+});
+document.getElementById('order-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'order-modal') e.currentTarget.classList.remove('open');
+});
+
+async function cancelOrder(orderId) {
+  if (!confirm('Are you sure you want to cancel this order? This cannot be undone.')) return;
+  try {
+    await Api.cancelOrder(orderId);
+    showToast('Order cancelled', 'success');
+    loadOrders();
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+loadOrders();
+</script>
+</body>
+</html>

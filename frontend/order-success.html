@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Confirmed — Cartly</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<header id="site-header" class="site-header"></header>
+
+<main>
+  <div class="container">
+    <div class="order-success">
+      <div class="success-icon">${''}</div>
+      <h1>Order placed successfully!</h1>
+      <p>Thank you for shopping with Cartly. We've received your order and will start processing it shortly.</p>
+      <div class="order-id-chip" id="order-id-chip">Order #—</div>
+      <div class="flex gap-12" style="justify-content:center;">
+        <a href="orders.html" class="btn btn-primary">Track My Orders</a>
+        <a href="shop.html" class="btn btn-outline">Continue Shopping</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+if (!requireAuth()) { /* redirected */ }
+renderHeader();
+renderFooter();
+refreshCartBadge();
+
+document.querySelector('.success-icon').innerHTML = Icons.check;
+
+const orderId = new URLSearchParams(window.location.search).get('orderId');
+if (orderId) {
+  document.getElementById('order-id-chip').textContent = `Order #${orderId}`;
+} else {
+  document.getElementById('order-id-chip').classList.add('hide');
+}
+</script>
+</body>
+</html>

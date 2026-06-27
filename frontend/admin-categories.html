@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Categories — Cartly Admin</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<header id="site-header" class="site-header"></header>
+
+<div class="dash-shell">
+  <aside class="dash-sidebar" id="dash-sidebar"></aside>
+
+  <main class="dash-main">
+    <div class="dash-head">
+      <h1>Categories</h1>
+      <button class="btn btn-accent" id="add-cat-btn">Add Category</button>
+    </div>
+
+    <div id="categories-content">
+      <div class="loading-block"><div class="spinner"></div></div>
+    </div>
+  </main>
+</div>
+
+<!-- Category Modal -->
+<div class="modal-overlay" id="cat-modal">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-head">
+      <h3 id="modal-title">Add Category</h3>
+      <button class="modal-close" id="modal-close-btn">✕</button>
+    </div>
+    <form id="cat-form">
+      <input type="hidden" id="cat-id">
+      <div class="field">
+        <label for="cat-name">Category name</label>
+        <input type="text" id="cat-name" required placeholder="e.g. Electronics">
+      </div>
+      <div class="field">
+        <label for="cat-desc">Description</label>
+        <textarea id="cat-desc" rows="3" placeholder="Short description shown to shoppers"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Cancel</button>
+        <button type="submit" class="btn btn-accent" id="save-cat-btn">Save Category</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/admin-sidebar.js"></script>
+<script>
+if (!requireAdmin()) { /* redirected */ }
+renderHeader('admin');
+renderAdminSidebar('categories');
+
+let allCategories = [];
+
+async function loadCategories() {
+  const container = document.getElementById('categories-content');
+  try {
+    const res = await Api.getCategories();
+    allCategories = res.data;
+    renderCategories();
+  } catch (e) {
+    container.innerHTML = `<div class="empty-state"><h3>Could not load categories</h3><p>${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+function renderCategories() {
+  const container = document.getElementById('categories-content');
+
+  if (allCategories.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div>${Icons.tag}</div><h3>No categories yet</h3><p>Add your first category to start organizing products.</p></div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Name</th><th>Description</th><th></th></tr>
+        </thead>
+        <tbody>
+          ${allCategories.map(c => `
+            <tr>
+              <td style="font-weight:600;">${escapeHtml(c.name)}</td>
+              <td class="text-soft">${escapeHtml(c.description || '—')}</td>
+              <td>
+                <div class="table-actions">
+                  <button class="icon-action" data-edit-id="${c.id}" aria-label="Edit">${Icons.edit}</button>
+                  <button class="icon-action danger" data-delete-id="${c.id}" aria-label="Delete">${Icons.trash}</button>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  document.querySelectorAll('[data-edit-id]').forEach(btn => {
+    btn.addEventListener('click', () => openEditModal(parseInt(btn.dataset.editId, 10)));
+  });
+  document.querySelectorAll('[data-delete-id]').forEach(btn => {
+    btn.addEventListener('click', () => deleteCategory(parseInt(btn.dataset.deleteId, 10)));
+  });
+}
+
+const modal = document.getElementById('cat-modal');
+const form = document.getElementById('cat-form');
+
+document.getElementById('add-cat-btn').addEventListener('click', () => {
+  document.getElementById('modal-title').textContent = 'Add Category';
+  form.reset();
+  document.getElementById('cat-id').value = '';
+  modal.classList.add('open');
+});
+
+function openEditModal(id) {
+  const cat = allCategories.find(c => c.id === id);
+  if (!cat) return;
+  document.getElementById('modal-title').textContent = 'Edit Category';
+  document.getElementById('cat-id').value = cat.id;
+  document.getElementById('cat-name').value = cat.name;
+  document.getElementById('cat-desc').value = cat.description || '';
+  modal.classList.add('open');
+}
+
+document.getElementById('cancel-btn').addEventListener('click', () => modal.classList.remove('open'));
+document.getElementById('modal-close-btn').addEventListener('click', () => modal.classList.remove('open'));
+modal.addEventListener('click', (e) => { if (e.target.id === 'cat-modal') modal.classList.remove('open'); });
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('save-cat-btn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+
+  const id = document.getElementById('cat-id').value;
+  const payload = {
+    name: document.getElementById('cat-name').value.trim(),
+    description: document.getElementById('cat-desc').value.trim()
+  };
+
+  try {
+    if (id) {
+      await Api.updateCategory(id, payload);
+      showToast('Category updated', 'success');
+    } else {
+      await Api.createCategory(payload);
+      showToast('Category created', 'success');
+    }
+    modal.classList.remove('open');
+    loadCategories();
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Category';
+  }
+});
+
+async function deleteCategory(id) {
+  if (!confirm('Delete this category? Products in this category will keep their data but lose the category link.')) return;
+  try {
+    await Api.deleteCategory(id);
+    showToast('Category deleted', 'success');
+    loadCategories();
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+loadCategories();
+</script>
+</body>
+</html>

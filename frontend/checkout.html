@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — Cartly</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<header id="site-header" class="site-header"></header>
+
+<main class="section" style="padding-top:32px;">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="index.html">Home</a>
+      <span class="sep">/</span>
+      <a href="cart.html">Cart</a>
+      <span class="sep">/</span>
+      <span>Checkout</span>
+    </div>
+
+    <h1 style="font-size:30px;margin-bottom:28px;">Checkout</h1>
+
+    <div id="checkout-content">
+      <div class="loading-block"><div class="spinner"></div></div>
+    </div>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+if (!requireAuth()) { /* redirected */ }
+
+renderHeader();
+renderFooter();
+
+let cartData = null;
+let selectedPayment = 'COD';
+
+async function loadCheckout() {
+  try {
+    const cartRes = await Api.getCart();
+    cartData = cartRes.data;
+
+    if (!cartData.items || cartData.items.length === 0) {
+      document.getElementById('checkout-content').innerHTML = `
+        <div class="empty-state">
+          <div>${Icons.cart}</div>
+          <h3>Your cart is empty</h3>
+          <p>Add some products before checking out.</p>
+          <a href="shop.html" class="btn btn-accent">Browse Products</a>
+        </div>`;
+      return;
+    }
+
+    const userRes = await Api.getCurrentUser();
+    renderCheckout(userRes.data);
+  } catch (e) {
+    document.getElementById('checkout-content').innerHTML = `<div class="empty-state"><h3>Could not load checkout</h3><p>${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+function renderCheckout(user) {
+  const miniCartHtml = cartData.items.map(item => `
+    <div class="mini-cart-item">
+      <img src="${escapeHtml(item.imageUrl || placeholderImage(item.productId))}" alt="${escapeHtml(item.productName)}">
+      <div>
+        <div class="mn">${escapeHtml(item.productName)}</div>
+        <div class="mq">Qty: ${item.quantity}</div>
+      </div>
+      <span class="mp">${formatPrice(item.subtotal)}</span>
+    </div>
+  `).join('');
+
+  document.getElementById('checkout-content').innerHTML = `
+    <div class="checkout-layout">
+      <div>
+        <div class="checkout-section">
+          <h3><span class="step-num">1</span> Shipping Address</h3>
+          <div class="field">
+            <label for="shipping-address">Full delivery address</label>
+            <textarea id="shipping-address" rows="4" placeholder="House no, street, city, state, PIN code">${escapeHtml(user.address || '')}</textarea>
+          </div>
+        </div>
+
+        <div class="checkout-section">
+          <h3><span class="step-num">2</span> Payment Method</h3>
+          <div class="payment-options">
+            <label class="payment-option selected" data-method="COD">
+              <input type="radio" name="payment" value="COD" checked>
+              <div>
+                <div class="pname">Cash on Delivery</div>
+                <div class="pdesc">Pay when your order arrives</div>
+              </div>
+            </label>
+            <label class="payment-option" data-method="CARD">
+              <input type="radio" name="payment" value="CARD">
+              <div>
+                <div class="pname">Credit / Debit Card</div>
+                <div class="pdesc">Simulated for this demo — no real charge</div>
+              </div>
+            </label>
+            <label class="payment-option" data-method="UPI">
+              <input type="radio" name="payment" value="UPI">
+              <div>
+                <div class="pname">UPI</div>
+                <div class="pdesc">Simulated for this demo — no real charge</div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <h3>Order Summary</h3>
+        ${miniCartHtml}
+        <div class="summary-row" style="margin-top:14px;">
+          <span>Subtotal</span>
+          <span>₹${formatPrice(cartData.totalAmount)}</span>
+        </div>
+        <div class="summary-row">
+          <span>Shipping</span>
+          <span style="color:var(--success)">Free</span>
+        </div>
+        <div class="summary-row total">
+          <span>Total</span>
+          <span class="amt">${formatPrice(cartData.totalAmount)}</span>
+        </div>
+        <button class="btn btn-accent btn-block" style="margin-top:18px;" id="place-order-btn">Place Order</button>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('.payment-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      opt.querySelector('input').checked = true;
+      selectedPayment = opt.dataset.method;
+    });
+  });
+
+  document.getElementById('place-order-btn').addEventListener('click', placeOrder);
+}
+
+async function placeOrder() {
+  const address = document.getElementById('shipping-address').value.trim();
+  if (!address) {
+    showToast('Please enter a shipping address', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('place-order-btn');
+  btn.disabled = true;
+  btn.textContent = 'Placing order...';
+
+  try {
+    const res = await Api.placeOrder({ shippingAddress: address, paymentMethod: selectedPayment });
+    refreshCartBadge();
+    window.location.href = `order-success.html?orderId=${res.data.id}`;
+  } catch (e) {
+    showToast(e.message, 'error');
+    btn.disabled = false;
+    btn.textContent = 'Place Order';
+  }
+}
+
+loadCheckout();
+</script>
+</body>
+</html>

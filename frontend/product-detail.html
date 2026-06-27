@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Details — Cartly</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<header id="site-header" class="site-header"></header>
+
+<main class="section" style="padding-top:32px;">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="index.html">Home</a>
+      <span class="sep">/</span>
+      <a href="shop.html">Shop</a>
+      <span class="sep">/</span>
+      <span id="breadcrumb-product">Loading…</span>
+    </div>
+
+    <div id="pdp-content">
+      <div class="pdp-grid">
+        <div class="skel" style="aspect-ratio:1;border-radius:16px;"></div>
+        <div>
+          <div class="skel" style="height:20px;width:120px;margin-bottom:16px;"></div>
+          <div class="skel" style="height:36px;width:80%;margin-bottom:16px;"></div>
+          <div class="skel" style="height:30px;width:30%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RELATED -->
+    <section style="margin-top:72px;" id="related-section" class="hide">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">You might also like</p>
+          <h2 style="font-size:26px;">More from this category</h2>
+        </div>
+      </div>
+      <div class="product-grid" id="related-grid"></div>
+    </section>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+renderHeader();
+renderFooter();
+
+const productId = new URLSearchParams(window.location.search).get('id');
+let currentProduct = null;
+let selectedQty = 1;
+
+function renderProductCard(p) {
+  const stockFlag = p.stockQuantity === 0
+    ? `<span class="stock-flag">Out of stock</span>`
+    : (p.stockQuantity <= 10 ? `<span class="stock-flag low">Only ${p.stockQuantity} left</span>` : '');
+  return `
+    <a href="product-detail.html?id=${p.id}" class="product-card">
+      <div class="product-thumb">
+        <img src="${escapeHtml(p.imageUrl || placeholderImage(p.id))}" alt="${escapeHtml(p.name)}" loading="lazy">
+        ${stockFlag}
+      </div>
+      <div class="product-body">
+        <span class="product-cat">${escapeHtml(p.categoryName || 'General')}</span>
+        <span class="product-name">${escapeHtml(p.name)}</span>
+        <div class="product-foot"><span class="price-tag">${formatPrice(p.price)}</span></div>
+      </div>
+    </a>
+  `;
+}
+
+async function loadProduct() {
+  if (!productId) {
+    document.getElementById('pdp-content').innerHTML = `<div class="empty-state"><h3>Product not found</h3><a href="shop.html" class="btn btn-accent">Back to shop</a></div>`;
+    return;
+  }
+
+  try {
+    const res = await Api.getProductById(productId);
+    currentProduct = res.data;
+    renderPdp(currentProduct);
+    loadRelated(currentProduct);
+  } catch (e) {
+    document.getElementById('pdp-content').innerHTML = `<div class="empty-state"><h3>Product not found</h3><p>${escapeHtml(e.message)}</p><a href="shop.html" class="btn btn-accent">Back to shop</a></div>`;
+  }
+}
+
+function renderPdp(p) {
+  document.title = `${p.name} — Cartly`;
+  document.getElementById('breadcrumb-product').textContent = p.name;
+
+  const inStock = p.stockQuantity > 0;
+
+  document.getElementById('pdp-content').innerHTML = `
+    <div class="pdp-grid">
+      <div class="pdp-gallery">
+        ${!inStock ? `<div class="hang-tag" style="background:var(--danger)">Out of stock</div>` : ''}
+        <div class="pdp-main-img">
+          <img src="${escapeHtml(p.imageUrl || placeholderImage(p.id))}" alt="${escapeHtml(p.name)}">
+        </div>
+      </div>
+      <div class="pdp-info">
+        <span class="product-cat">${escapeHtml(p.categoryName || 'General')}</span>
+        <h1>${escapeHtml(p.name)}</h1>
+        <div class="pdp-price-row">
+          <span class="pdp-price">${formatPrice(p.price)}</span>
+          ${inStock ? `<span class="badge badge-delivered">In Stock</span>` : `<span class="badge badge-cancelled">Out of Stock</span>`}
+        </div>
+        <p class="pdp-desc">${escapeHtml(p.description || 'No description available for this product.')}</p>
+
+        <div class="pdp-meta-row">
+          <div class="pdp-meta-item">
+            <div class="label">Brand</div>
+            <div class="val">${escapeHtml(p.brand || '—')}</div>
+          </div>
+          <div class="pdp-meta-item">
+            <div class="label">Availability</div>
+            <div class="val">${p.stockQuantity} units</div>
+          </div>
+          <div class="pdp-meta-item">
+            <div class="label">Category</div>
+            <div class="val">${escapeHtml(p.categoryName || '—')}</div>
+          </div>
+        </div>
+
+        ${inStock ? `
+          <div class="flex items-center gap-16">
+            <div class="qty-stepper">
+              <button id="qty-minus" aria-label="Decrease quantity">−</button>
+              <span id="qty-display">1</span>
+              <button id="qty-plus" aria-label="Increase quantity">+</button>
+            </div>
+            <span class="text-soft" id="qty-stock-note" style="font-size:13px;">${p.stockQuantity} available</span>
+          </div>
+          <div class="pdp-actions">
+            <button class="btn btn-primary" id="add-to-cart-btn">${Icons.cart} Add to Cart</button>
+            <button class="btn btn-accent" id="buy-now-btn">Buy Now</button>
+          </div>
+        ` : `
+          <div class="pdp-actions">
+            <button class="btn btn-outline" disabled>Currently Unavailable</button>
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+
+  if (inStock) wireQuantityControls(p);
+}
+
+function wireQuantityControls(p) {
+  selectedQty = 1;
+  const display = document.getElementById('qty-display');
+  const minus = document.getElementById('qty-minus');
+  const plus = document.getElementById('qty-plus');
+
+  minus.addEventListener('click', () => {
+    if (selectedQty > 1) { selectedQty--; display.textContent = selectedQty; }
+  });
+  plus.addEventListener('click', () => {
+    if (selectedQty < p.stockQuantity) { selectedQty++; display.textContent = selectedQty; }
+    else showToast(`Only ${p.stockQuantity} units available`, 'error');
+  });
+
+  document.getElementById('add-to-cart-btn').addEventListener('click', () => handleAddToCart(p, false));
+  document.getElementById('buy-now-btn').addEventListener('click', () => handleAddToCart(p, true));
+}
+
+async function handleAddToCart(p, redirectToCheckout) {
+  if (!Storage.isLoggedIn()) {
+    showToast('Please log in to continue');
+    setTimeout(() => window.location.href = 'login.html', 800);
+    return;
+  }
+  try {
+    await Api.addToCart(p.id, selectedQty);
+    refreshCartBadge();
+    if (redirectToCheckout) {
+      window.location.href = 'cart.html';
+    } else {
+      showToast('Added to cart', 'success');
+    }
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function loadRelated(p) {
+  if (!p.categoryId) return;
+  try {
+    const res = await Api.getProducts({ categoryId: p.categoryId, page: 0, size: 4 });
+    const related = res.data.content.filter(item => item.id !== p.id).slice(0, 4);
+    if (related.length === 0) return;
+    document.getElementById('related-grid').innerHTML = related.map(renderProductCard).join('');
+    document.getElementById('related-section').classList.remove('hide');
+  } catch (e) { /* silently skip related products on error */ }
+}
+
+loadProduct();
+</script>
+</body>
+</html>

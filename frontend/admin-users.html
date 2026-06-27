@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Users — Cartly Admin</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<header id="site-header" class="site-header"></header>
+
+<div class="dash-shell">
+  <aside class="dash-sidebar" id="dash-sidebar"></aside>
+
+  <main class="dash-main">
+    <div class="dash-head">
+      <h1>Users</h1>
+    </div>
+
+    <div id="users-content">
+      <div class="loading-block"><div class="spinner"></div></div>
+    </div>
+  </main>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/admin-sidebar.js"></script>
+<script>
+if (!requireAdmin()) { /* redirected */ }
+renderHeader('admin');
+renderAdminSidebar('users');
+
+const currentAdminId = Storage.getUser()?.id;
+
+async function loadUsers() {
+  const container = document.getElementById('users-content');
+  try {
+    const res = await Api.getAllUsers();
+    renderUsers(res.data);
+  } catch (e) {
+    container.innerHTML = `<div class="empty-state"><h3>Could not load users</h3><p>${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+function renderUsers(users) {
+  const container = document.getElementById('users-content');
+
+  if (users.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div>${Icons.users}</div><h3>No users found</h3></div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Joined</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          ${users.map(u => `
+            <tr>
+              <td class="flex items-center gap-12">
+                <span class="user-avatar">${getInitials(u.fullName)}</span>
+                <span style="font-weight:600;">${escapeHtml(u.fullName)}</span>
+              </td>
+              <td class="text-soft">${escapeHtml(u.email)}</td>
+              <td class="text-soft">${escapeHtml(u.phone || '—')}</td>
+              <td><span class="badge ${u.role === 'ADMIN' ? 'badge-admin' : 'badge-user'}">${u.role}</span></td>
+              <td class="text-soft">${formatDate(u.createdAt)}</td>
+              <td><span class="badge ${u.enabled ? 'badge-delivered' : 'badge-cancelled'}">${u.enabled ? 'Active' : 'Disabled'}</span></td>
+              <td>
+                ${u.id === currentAdminId
+                  ? `<span class="text-soft" style="font-size:12.5px;">You</span>`
+                  : `<button class="btn btn-sm ${u.enabled ? 'btn-danger-outline' : 'btn-outline'}" data-toggle-id="${u.id}">${u.enabled ? 'Disable' : 'Enable'}</button>`
+                }
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  document.querySelectorAll('[data-toggle-id]').forEach(btn => {
+    btn.addEventListener('click', () => toggleUser(parseInt(btn.dataset.toggleId, 10)));
+  });
+}
+
+async function toggleUser(id) {
+  try {
+    await Api.toggleUserStatus(id);
+    showToast('User status updated', 'success');
+    loadUsers();
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+loadUsers();
+</script>
+</body>
+</html>

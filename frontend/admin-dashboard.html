@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard — Cartly</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<header id="site-header" class="site-header"></header>
+
+<div class="dash-shell">
+  <aside class="dash-sidebar" id="dash-sidebar"></aside>
+
+  <main class="dash-main">
+    <div class="dash-head">
+      <h1>Dashboard</h1>
+    </div>
+
+    <div id="dashboard-content">
+      <div class="loading-block"><div class="spinner"></div></div>
+    </div>
+  </main>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/admin-sidebar.js"></script>
+<script>
+if (!requireAdmin()) { /* redirected */ }
+renderHeader('admin');
+renderAdminSidebar('dashboard');
+
+async function loadDashboard() {
+  try {
+    const [statsRes, ordersRes] = await Promise.all([
+      Api.getDashboardStats(),
+      Api.getAllOrders({ page: 0, size: 5 })
+    ]);
+    renderDashboard(statsRes.data, ordersRes.data.content);
+  } catch (e) {
+    document.getElementById('dashboard-content').innerHTML = `<div class="empty-state"><h3>Could not load dashboard</h3><p>${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+function renderDashboard(stats, recentOrders) {
+  document.getElementById('dashboard-content').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="si si-orange">${Icons.rupee}</div>
+        <div class="sv">₹${formatPrice(stats.totalRevenue)}</div>
+        <div class="sl">Total Revenue</div>
+      </div>
+      <div class="stat-card">
+        <div class="si si-blue">${Icons.package}</div>
+        <div class="sv">${stats.totalOrders}</div>
+        <div class="sl">Total Orders · ${stats.pendingOrders} pending</div>
+      </div>
+      <div class="stat-card">
+        <div class="si si-green">${Icons.box}</div>
+        <div class="sv">${stats.totalProducts}</div>
+        <div class="sl">Products · ${stats.lowStockProducts} low on stock</div>
+      </div>
+      <div class="stat-card">
+        <div class="si si-purple">${Icons.users}</div>
+        <div class="sv">${stats.totalUsers}</div>
+        <div class="sl">Registered Users</div>
+      </div>
+    </div>
+
+    <div class="flex justify-between items-center" style="margin-bottom:16px;">
+      <h3 style="font-size:18px;">Recent Orders</h3>
+      <a href="admin-orders.html" class="btn btn-outline btn-sm">View all orders</a>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>Date</th>
+            <th>Amount</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${recentOrders.length === 0 ? `<tr><td colspan="5" class="text-center text-soft" style="padding:32px;">No orders yet</td></tr>` :
+            recentOrders.map(o => `
+              <tr>
+                <td style="font-weight:600;">#${o.id}</td>
+                <td>${escapeHtml(o.customerName)}</td>
+                <td>${formatDate(o.createdAt)}</td>
+                <td style="font-weight:600;">₹${formatPrice(o.totalAmount)}</td>
+                <td><span class="badge ${statusBadgeClass(o.status)}">${o.status}</span></td>
+              </tr>
+            `).join('')
+          }
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
